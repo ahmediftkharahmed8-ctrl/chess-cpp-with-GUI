@@ -1,48 +1,87 @@
 #pragma once
 #include <vector>
 
-// A single move. Rows: 0 = rank 8 (top of screen), 7 = rank 1 (bottom).
+// A single chess move
 struct Move {
     int fromRow, fromCol, toRow, toCol;
-    char promo = 0;               // 'q','r','b','n' when a pawn promotes, else 0
+    char promo = 0;
 };
 
-// Everything needed to describe a chess position.
+// Complete chess position
 struct Position {
-    char board[8][8];             // uppercase = white, lowercase = black, '.' = empty
+    char board[8][8];
     bool whiteToMove = true;
-    bool castle[4] = { true, true, true, true };   // white king-side, white queen-side, black king-side, black queen-side
-    int epRow = -1, epCol = -1;   // square a pawn can capture en passant (or -1)
+    bool castle[4] = { true, true, true, true };
+    int epRow = -1, epCol = -1;
 };
 
-enum class Status { Playing, Check, Checkmate, Stalemate };
+enum class Status {
+    Playing,
+    Check,
+    Checkmate,
+    Stalemate
+};
 
-// ---- Pure chess rules (no GUI) ----
+// Chess rules
 Position startPosition();
 Position applyMove(const Position& pos, const Move& m);
 bool inCheck(const Position& pos, bool white);
 std::vector<Move> generateLegalMoves(const Position& pos);
 
-// ---- Game: the object the GUI talks to ----
+// Game class
 class Game {
 public:
     Game();
+
     void reset();
+    bool undo();
 
-    char at(int row, int col) const { return pos.board[row][col]; }
-    bool whiteToMove() const { return pos.whiteToMove; }
-    Status status() const { return stat; }
+    char at(int row, int col) const {
+        return pos.board[row][col];
+    }
 
-    void handleClick(int row, int col);          // select a piece / make a move
-    bool awaitingPromotion() const { return promoPending; }
-    void choosePromotion(char piece);            // 'q','r','b','n'
+    bool whiteToMove() const {
+        return pos.whiteToMove;
+    }
 
-    bool hasSelection() const { return selRow != -1; }
-    int selectedRow() const { return selRow; }
-    int selectedCol() const { return selCol; }
-    bool isTarget(int row, int col) const;       // legal destination of the selected piece?
-    bool hasLastMove() const { return lastValid; }
-    const Move& lastMove() const { return last; }
+    Status status() const {
+        return stat;
+    }
+
+    void handleClick(int row, int col);
+
+    bool awaitingPromotion() const {
+        return promoPending;
+    }
+
+    void choosePromotion(char piece);
+
+    bool hasSelection() const {
+        return selRow != -1;
+    }
+
+    int selectedRow() const {
+        return selRow;
+    }
+
+    int selectedCol() const {
+        return selCol;
+    }
+
+    bool isTarget(int row, int col) const;
+
+    bool hasLastMove() const {
+        return lastValid;
+    }
+
+    const Move& lastMove() const {
+        return last;
+    }
+
+    // Access complete move history
+    const std::vector<Move>& moveHistory() const {
+        return playedMoves;
+    }
 
 private:
     void play(const Move& m);
@@ -51,12 +90,22 @@ private:
     void refreshStatus();
 
     Position pos;
-    std::vector<Move> allMoves;     // all legal moves in the current position
-    std::vector<Move> selMoves;     // legal moves of the selected piece
-    int selRow = -1, selCol = -1;
+
+    std::vector<Move> allMoves;
+    std::vector<Move> selMoves;
+
+    int selRow = -1;
+    int selCol = -1;
+
     Status stat = Status::Playing;
+
     bool promoPending = false;
     Move promoMove{};
+
     bool lastValid = false;
     Move last{};
+
+    // NEW: Undo and move history
+    std::vector<Position> previousPositions;
+    std::vector<Move> playedMoves;
 };
